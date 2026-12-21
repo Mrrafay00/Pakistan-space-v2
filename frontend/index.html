@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pakistan Space Intelligence</title>
+<link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.119/Build/Cesium/Widgets/widgets.css">
+<script src="https://cesium.com/downloads/cesiumjs/releases/1.119/Build/Cesium/Cesium.js"></script>
+<style>
+:root{--bg:#050914;--glass:rgba(9,18,38,.62);--line:rgba(0,255,157,.22);--green:#00ff9d;--cyan:#22d3ee;--orange:#ff9f1c;--red:#ff5d73;--text:#dce8ff;--dim:#7f93b8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.45 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+#globe{position:fixed;inset:0}
+.cesium-viewer-bottom{display:none}
+.glass{position:fixed;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.45)}
+#top{top:calc(10px + env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;align-items:center;gap:14px;padding:10px 16px}
+#top h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.02em;color:var(--green);text-shadow:0 0 14px rgba(0,255,157,.45)}
+#top .sub{color:var(--dim);font-size:12px}
+.chip{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:11px;color:var(--cyan)}
+.live{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:var(--green)}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 1.8s infinite}
+.live.off{color:var(--orange)}.live.off i{background:var(--orange);box-shadow:0 0 10px var(--orange);animation:none}
+@keyframes pulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.live i{animation:none}}
+button,select{background:rgba(34,211,238,.1);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 11px;font:inherit;cursor:pointer}
+button:hover,select:hover{border-color:var(--cyan)}
+button:focus-visible,select:focus-visible,.sat:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#left{top:76px;left:12px;bottom:64px;width:310px;padding:10px;overflow:auto}
+#right{top:76px;right:12px;width:320px;max-height:calc(100% - 140px);padding:14px;overflow:auto;display:none}
+#right.show{display:block}
+#bottom{bottom:calc(10px + env(safe-area-inset-bottom,0px));left:12px;right:12px;display:flex;gap:22px;padding:9px 16px;color:var(--dim);font-size:12px}
+#bottom b{color:var(--text);font-weight:600}
+.sat{display:block;width:100%;text-align:left;padding:9px 10px;margin-bottom:6px;border:1px solid transparent;border-left:3px solid var(--c);border-radius:10px;background:rgba(255,255,255,.03);cursor:pointer}
+.sat:hover,.sat.sel{background:rgba(34,211,238,.1);border-color:var(--line);border-left-color:var(--c)}
+.sat .n{display:flex;justify-content:space-between;font-weight:600}
+.sat .m{color:var(--dim);font-size:11.5px;margin-top:2px}
+.tag{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid currentColor}
+.ACTIVE,.FRESH{color:var(--green)}.INACTIVE,.OK{color:var(--orange)}.STALE{color:var(--red)}
+.apr{color:#ffd166;margin-top:3px;font-size:12px}
+h3{margin:14px 0 6px;font-size:12px;color:var(--cyan);font-weight:600}
+.al{padding:6px 9px;margin-bottom:5px;border-radius:8px;border-left:3px solid var(--cyan);background:rgba(255,255,255,.04);font-size:12px}
+.al.warn{border-color:var(--orange)}.al.crit{border-color:var(--red)}
+#right h2{margin:0;font-size:18px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:10px}
+.kv div{background:rgba(255,255,255,.04);border-radius:8px;padding:6px 9px}
+.kv span{display:block;color:var(--dim);font-size:11px}
+.pass{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.pass span{color:var(--green)}
+.dim{color:var(--dim)}
+@media(max-width:900px){
+ #top .sub{display:none}
+ #left{top:auto;bottom:64px;left:8px;right:8px;width:auto;height:26vh}
+ #right{top:auto;right:8px;left:8px;width:auto;bottom:calc(26vh + 72px);max-height:34vh}
+ #top,#bottom{left:8px;right:8px}#bottom{gap:12px;overflow:auto}
+}
+</style>
+</head>
+<body>
+<div id="globe"></div>
+
+<header id="top" class="glass">
+  <h1>Pakistan Space Intelligence</h1>
+  <span class="chip">V2.0</span>
+  <span class="sub">Orbital monitoring for Pakistani satellites</span>
+  <button id="btnMode" type="button">2D map</button>
+  <button id="btnHome" type="button">Focus Pakistan</button>
+  <div class="live off" id="live"><i></i><span id="liveTxt">Connecting</span></div>
+</header>
+
+<aside id="left" class="glass" aria-label="Satellites">
+  <div id="list"></div>
+  <h3>Alerts</h3>
+  <div id="alerts"><div class="dim">No alerts</div></div>
+</aside>
+
+<aside id="right" class="glass" aria-label="Satellite details">
+  <h2 id="dName"></h2>
+  <div class="dim" id="dSub"></div>
+  <div class="kv" id="stats"></div>
+  <h3>Next passes <select id="city" aria-label="City"></select></h3>
+  <div id="passes"></div>
+</aside>
+
+<footer id="bottom" class="glass">
+  <span>UTC <b id="utc">--</b></span>
+  <span>Pakistan time <b id="pkt">--</b></span>
+  <span>Online <b id="cOn">0</b></span>
+  <span>Alerts <b id="cAl">0</b></span>
+</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmt = (v, d) => v == null ? "—" : Number(v).toFixed(d);
+let META, ENT = {}, LAST = {}, SEL = null, TRK = null;
+
+const viewer = new Cesium.Viewer("globe", {
+  baseLayer: new Cesium.ImageryLayer(new Cesium.OpenStreetMapImageryProvider({url: "https://tile.openstreetmap.org/"})),
+  baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
+  navigationHelpButton: false, animation: false, timeline: false, fullscreenButton: false,
+  infoBox: false, selectionIndicator: false
+});
+const layer = viewer.imageryLayers.get(0);
+layer.brightness = 0.42; layer.contrast = 1.25; layer.saturation = 0.55; layer.hue = 0.1;
+viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString("#0a1730");
+viewer.scene.backgroundColor = Cesium.Color.fromCssColorString("#050914");
+
+function home() {
+  viewer.camera.flyTo({destination: Cesium.Cartesian3.fromDegrees(69.5, 29, 9.5e6), duration: 1.4});
+}
+
+async function init() {
+  META = await (await fetch("/api/meta")).json();
+  $("#city").innerHTML = META.cities.map(c => `<option>${c.name}</option>`).join("");
+  META.cities.forEach(c => viewer.entities.add({
+    position: Cesium.Cartesian3.fromDegrees(c.lon, c.lat),
+    point: {pixelSize: 5, color: Cesium.Color.WHITE.withAlpha(.85)},
+    label: {text: c.name, font: "11px Segoe UI", pixelOffset: new Cesium.Cartesian2(0, -13),
+            fillColor: Cesium.Color.WHITE.withAlpha(.9),
+            distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 7e6)}
+  }));
+  META.satellites.forEach(s => {
+    const col = Cesium.Color.fromCssColorString(s.color);
+    ENT[s.id] = viewer.entities.add({
+      id: s.id, show: false,
+      point: {pixelSize: 11, color: col, outlineColor: Cesium.Color.WHITE, outlineWidth: 1.5},
+      label: {text: s.name, font: "bold 12px Segoe UI", fillColor: col, outlineColor: Cesium.Color.BLACK,
+              outlineWidth: 3, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -18)}
+    });
+  });
+  home();
+  connect();
+}
+
+function connect() {
+  const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.onopen = () => { $("#live").classList.remove("off"); $("#liveTxt").textContent = "Live"; };
+  ws.onmessage = e => update(JSON.parse(e.data));
+  ws.onclose = () => { $("#live").classList.add("off"); $("#liveTxt").textContent = "Reconnecting"; setTimeout(connect, 2000); };
+}
+
+function update(snap) {
+  LAST = {};
+  snap.items.forEach(i => {
+    LAST[i.id] = i;
+    const e = ENT[i.id]; if (!e) return;
+    e.show = !!i.online;
+    if (i.online) e.position = Cesium.Cartesian3.fromDegrees(i.lon, i.lat, i.alt_km * 1000);
+  });
+  renderList(); renderAlerts(snap.alerts); if (SEL) renderStats();
+  const d = new Date(snap.t);
+  $("#utc").textContent = d.toISOString().slice(0, 19).replace("T", " ");
+  $("#pkt").textContent = d.toLocaleTimeString("en-GB", {timeZone: "Asia/Karachi"});
+  $("#cOn").textContent = snap.items.filter(i => i.online).length + "/" + snap.items.length;
+  $("#cAl").textContent = snap.alerts.length;
+}
+
+function renderList() {
+  $("#list").innerHTML = META.satellites.map(s => {
+    const i = LAST[s.id] || {};
+    const pos = i.online ? `${fmt(i.lat, 1)}, ${fmt(i.lon, 1)} · ${Math.round(i.alt_km).toLocaleString()} km` : "No TLE data";
+    const apr = i.approach ? `<div class="apr">${i.approach.min < 0.5 ? "Over" : "Near"} ${i.approach.city}${i.approach.min < 0.5 ? " now" : " in " + Math.max(1, Math.round(i.approach.min)) + " min"}</div>` : "";
+    return `<button class="sat${SEL === s.id ? " sel" : ""}" data-id="${s.id}" style="--c:${s.color}">
+      <div class="n"><span>${s.name}</span><span><span class="tag ${s.status}">${s.status.toLowerCase()}</span> <span class="tag ${i.fresh || "STALE"}">${(i.fresh || "no data").toLowerCase()}</span></span></div>
+      <div class="m">${pos}</div>${apr}</button>`;
+  }).join("");
+}
+
+function renderAlerts(list) {
+  $("#alerts").innerHTML = list.length ? list.map(a => `<div class="al ${a.level}">${a.text}</div>`).join("") : '<div class="dim">No alerts</div>';
+}
+
+function kv(k, v) { return `<div><span>${k}</span>${v}</div>`; }
+
+function renderStats() {
+  const s = META.satellites.find(x => x.id === SEL), i = LAST[SEL] || {};
+  $("#dName").textContent = s.name; $("#dName").style.color = s.color; $("#dSub").textContent = s.full;
+  $("#stats").innerHTML =
+    kv("NORAD", s.norad) + kv("Orbit", s.orbit) +
+    kv("Altitude", i.online ? Math.round(i.alt_km).toLocaleString() + " km" : "—") +
+    kv("Speed", i.online ? fmt(i.speed_kms, 2) + " km/s" : "—") +
+    kv("Inclination", s.incl_deg != null ? fmt(s.incl_deg, 2) + "°" : "—") +
+    kv("Period", s.period_min != null ? fmt(s.period_min, 1) + " min" : "—") +
+    kv("Eccentricity", s.ecc != null ? fmt(s.ecc, 4) : "—") +
+    kv("TLE age", i.online ? fmt(i.tle_age, 1) + " days" : "—");
+}
+
+async function select(id) {
+  SEL = id; $("#right").classList.add("show"); renderStats(); renderList();
+  if (TRK) { viewer.entities.remove(TRK); TRK = null; }
+  const s = META.satellites.find(x => x.id === id), i = LAST[id];
+  if (i && i.online) viewer.camera.flyTo({destination: Cesium.Cartesian3.fromDegrees(i.lon, i.lat, 2.4e7), duration: 1.2});
+  try {
+    const r = await (await fetch("/api/track/" + id)).json();
+    if (SEL !== id) return;
+    TRK = viewer.entities.add({polyline: {
+      positions: Cesium.Cartesian3.fromDegreesArrayHeights(r.points.flat()),
+      width: 2, material: Cesium.Color.fromCssColorString(s.color).withAlpha(.75)}});
+  } catch (e) {}
+  loadPasses();
+}
+
+async function loadPasses() {
+  if (!SEL) return;
+  const id = SEL; $("#passes").innerHTML = '<div class="dim">Calculating…</div>';
+  try {
+    const r = await (await fetch(`/api/passes/${id}?city=${encodeURIComponent($("#city").value)}`)).json();
+    if (SEL !== id) return;
+    const t = x => new Date(x).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi"});
+    $("#passes").innerHTML = r.continuous ? `<div class="pass"><b>Always above the horizon</b><span>${fmt(r.elev_now, 0)}°</span></div>`
+      : r.passes.length ? r.passes.slice(0, 5).map(p => `<div class="pass"><b>${t(p.rise)} – ${t(p.set)}</b><span>max ${p.max_elev}°</span></div>`).join("")
+      : '<div class="dim">No passes in the next 24 hours</div>';
+  } catch (e) { $("#passes").innerHTML = '<div class="dim">Pass data unavailable (no TLE for this satellite)</div>'; }
+}
+
+$("#list").addEventListener("click", e => { const b = e.target.closest(".sat"); if (b) select(b.dataset.id); });
+$("#city").addEventListener("change", loadPasses);
+$("#btnHome").addEventListener("click", home);
+$("#btnMode").addEventListener("click", () => {
+  const to2d = viewer.scene.mode === Cesium.SceneMode.SCENE3D;
+  to2d ? viewer.scene.morphTo2D(1) : viewer.scene.morphTo3D(1);
+  $("#btnMode").textContent = to2d ? "3D globe" : "2D map";
+});
+viewer.screenSpaceEventHandler.setInputAction(m => {
+  const p = viewer.scene.pick(m.position);
+  if (p && p.id && p.id.id && ENT[p.id.id]) select(p.id.id);
+}, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+init();
+</script>
+</body>
+</html>
