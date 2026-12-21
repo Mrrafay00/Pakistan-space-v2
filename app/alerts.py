@@ -27,5 +27,5 @@ def city_approach(sat):
 
 
 def freshness(age, orbit):
-    fresh, ok = (3, 14) if orbit == "LEO" else (14, 60)   # heuristic limits in days
-    return "FRESH" if age < fresh else "OK" if age < ok else "STALE"
+    fresh, ok, stale = (3, 14, 30) if orbit == "LEO" else (14, 60, 120)   # heuristic limits in days
+    return "FRESH" if age < fresh else "OK" if age < ok else "STALE" if age < stale else "EXPIRED"
