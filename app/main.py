@@ -23,15 +23,18 @@ def snapshot(compute):
         st, age = orbit.state(sat), orbit.age_days(sat)
         fr = alerts.freshness(age, s["orbit"])
         if compute and s["orbit"] == "LEO":
-            alert_cache[s["id"]] = alerts.city_approach(sat)
+            alert_cache[s["id"]] = None if fr == "EXPIRED" else alerts.city_approach(sat)
         ap = alert_cache.get(s["id"])
         items.append(dict(id=s["id"], online=True, tle_age=round(age, 1), fresh=fr,
                           approach=ap and dict(city=ap[0], min=ap[1]), **st))
         if ap:
             feed.append(dict(level="info", text=f'{s["name"]} ' + (f'is over {ap[0]} now' if ap[1] < 0.5
                              else f'reaches {ap[0]} in {max(1, round(ap[1]))} min')))
-        if fr == "STALE":
-            feed.append(dict(level="warn", text=f'{s["name"]}: TLE is {age:.0f} days old'))
+        if fr in ("STALE", "EXPIRED"):
+            idle = s["status"] == "INACTIVE"
+            lvl = "info" if idle else "crit" if fr == "EXPIRED" else "warn"
+            feed.append(dict(level=lvl, text=f'{s["name"]}: TLE is {age:.0f} days old'
+                             + (" (inactive, position approximate)" if idle else " (position is an estimate)")))
     return dict(t=datetime.now(timezone.utc).isoformat(), items=items, alerts=feed)
 
 
@@ -92,6 +95,20 @@ def passes(sid: str, city: str = "Islamabad", hours: int = 24):
     p = visibility.passes(sat, c["lat"], c["lon"], min(hours, 72))
     el = visibility.elevation_now(sat, c["lat"], c["lon"])
     return dict(city=city, passes=p, elev_now=round(el, 1), continuous=(not p and el > MIN_ELEV))
+
+
+PAK = Path(__file__).resolve().parent.parent / "pakistan.geojson"
+
+
+@app.get("/api/pakistan")
+def pakistan():
+    if not PAK.exists():
+        import requests
+        d = requests.get("https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson", timeout=20).json()
+        feats = [f for f in d["features"] if (f.get("properties") or {}).get("ISO_A3") == "PAK"
+                 or (f.get("properties") or {}).get("ADMIN") == "Pakistan" or (f.get("properties") or {}).get("name") == "Pakistan"]
+        PAK.write_text(json.dumps({"type": "FeatureCollection", "features": feats}))
+    return FileResponse(PAK, media_type="application/json")
 
 
 @app.websocket("/ws")
