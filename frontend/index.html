@@ -1,19 +1,13 @@
 <!doctype html>
 <html lang="en">
- <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Pakistan Space Intelligence</title>
-  <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.119/Build/Cesium/Widgets/widgets.css">
-  <script src="https://cesium.com/downloads/cesiumjs/releases/1.119/Build/Cesium/Cesium.js"></script>
-  <style>
-   :root{
-    --bg:#050914;
-    --glass:rgba(9,18,38,.62);
-    --line:rgba(0,255,157,.22);
-    --green:#00ff9d;--cyan:#22d3ee;--orange:#ff9f1c;--red:#ff5d73;--text:#dce8ff;
-    --dim:#7f93b8
-   }
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pakistan Space Intelligence</title>
+<link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.119/Build/Cesium/Widgets/widgets.css">
+<script src="https://cesium.com/downloads/cesiumjs/releases/1.119/Build/Cesium/Cesium.js"></script>
+<style>
+:root{--bg:#050914;--glass:rgba(9,18,38,.62);--line:rgba(0,255,157,.22);--green:#00ff9d;--cyan:#22d3ee;--orange:#ff9f1c;--red:#ff5d73;--text:#dce8ff;--dim:#7f93b8}
 *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:rgba(34,211,238,.4) transparent}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(34,211,238,.4);border-radius:8px}::-webkit-scrollbar-track{background:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.45 "Segoe UI",system-ui,sans-serif;overflow:hidden}
@@ -102,20 +96,13 @@ const fmt = (v, d) => v == null ? "—" : Number(v).toFixed(d);
 let META, ENT = {}, LAST = {}, SEL = null, TRK = null;
 
 const viewer = new Cesium.Viewer("globe", {
-  baseLayer: new Cesium.ImageryLayer(new Cesium.UrlTemplateImageryProvider({url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png", subdomains: ["a", "b", "c", "d"], maximumLevel: 18, credit: "Map tiles © CARTO, data © OpenStreetMap contributors"})),
+  baseLayer: new Cesium.ImageryLayer(new Cesium.OpenStreetMapImageryProvider({url: "https://tile.openstreetmap.org/"})),
   baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
   navigationHelpButton: false, animation: false, timeline: false, fullscreenButton: false,
   infoBox: false, selectionIndicator: false
 });
 const layer = viewer.imageryLayers.get(0);
-layer.brightness = 1.15; layer.contrast = 1.1;
-let tileErr = 0;   // if the dark tiles are blocked on this network, fall back to OpenStreetMap
-layer.imageryProvider.errorEvent.addEventListener(() => {
-  if (++tileErr !== 6) return;
-  const fb = viewer.imageryLayers.addImageryProvider(new Cesium.OpenStreetMapImageryProvider({url: "https://tile.openstreetmap.org/"}), 1);
-  fb.brightness = 0.5; fb.contrast = 1.5; fb.saturation = 0.6; fb.hue = 0.1;
-  viewer.imageryLayers.remove(layer, true);
-});
+layer.brightness = 0.5; layer.contrast = 1.5; layer.saturation = 0.6; layer.hue = 0.1;
 viewer.scene.globe.showGroundAtmosphere = false;
 viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString("#0a1730");
 viewer.scene.backgroundColor = Cesium.Color.fromCssColorString("#050914");
